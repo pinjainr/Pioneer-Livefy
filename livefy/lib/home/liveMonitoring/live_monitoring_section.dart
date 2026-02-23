@@ -1,46 +1,81 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
+import 'package:livefy/models/viewer_config/ViewerConfig.dart';
 import '../../streaming_screen.dart';
 import '../liveStreamView/live_stream_view.dart';
+import '../../services/apiService/ApiService.dart';
 
 class LiveMonitoringSection extends StatefulWidget {
-  const LiveMonitoringSection({super.key});
+  final String deviceId;
+  final String? tenantId;
+
+  const LiveMonitoringSection({
+    super.key,
+    required this.deviceId,
+    this.tenantId,
+  });
 
   @override
-  _LiveMonitoringSection createState() => _LiveMonitoringSection();
+  State<LiveMonitoringSection> createState() => _LiveMonitoringSectionState();
 }
 
-class _LiveMonitoringSection extends State<LiveMonitoringSection> {
+class _LiveMonitoringSectionState extends State<LiveMonitoringSection> {
   bool isPlaying = false;
   bool isFront = true;
+  bool _loadingCredentials = false;
+  String? _credentialsError;
+
+  ViewerConfig? _viewerConfig;
+  String get _camera => isFront ? 'front' : 'cabin';
+
+  /// Fetches viewer config (Steps 1–3: credentials + channel ARN, WSS, ICE) and starts KVS viewer.
+  Future<void> _fetchViewerConfigAndPlay() async {
+    setState(() {
+      _loadingCredentials = true;
+      _credentialsError = null;
+    });
+    try {
+      _viewerConfig = await ApiService.fetchViewerConfig(
+        deviceId: widget.deviceId,
+        camera: _camera,
+        tenantId: widget.tenantId,
+      );
+      if (!mounted) return;
+      setState(() {
+        isPlaying = true;
+        _loadingCredentials = false;
+        _credentialsError = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loadingCredentials = false;
+        _credentialsError = e.toString();
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$_credentialsError')),
+        );
+      }
+    }
+  }
 
   void toggleCamera() {
     setState(() {
       isFront = !isFront;
     });
-
-    if (isFront) {
-      print("Font camera selected.");
-      // start player
-    } else {
-      print("Cabin camera selected.");
-      // pause player
+    if (isPlaying) {
+      _fetchViewerConfigAndPlay();
     }
   }
 
   void togglePlay() {
-    setState(() {
-      isPlaying = !isPlaying;
-    });
-
     if (isPlaying) {
-      print("▶️ Play");
-      // start player
-    } else {
-      print("⏸ Pause");
-      // pause player
+      setState(() => isPlaying = false);
+      return;
     }
+    _fetchViewerConfigAndPlay();
   }
 
   @override
@@ -51,7 +86,17 @@ class _LiveMonitoringSection extends State<LiveMonitoringSection> {
     final availableHeight = screenHeight - safeAreaTop - appBarHeight;
     final sectionHeight = availableHeight * 0.25;
 
-    var whepUrl = isFront ? "http://13.202.239.228:8889/front" : "http://13.202.239.228:8889/cabin/";
+    Widget content;
+    if (_loadingCredentials) {
+      content = const Center(child: CircularProgressIndicator());
+    } else if (isPlaying && _viewerConfig != null) {
+      content = LiveStreamView(
+        viewerConfig: _viewerConfig!,
+        toggleCameraCallback: toggleCamera,
+      );
+    } else {
+      content = LiveMonitoringSectionCard(onTapStream: togglePlay);
+    }
 
     return GestureDetector(
       onTap: () {
@@ -64,9 +109,7 @@ class _LiveMonitoringSection extends State<LiveMonitoringSection> {
       },
       child: Container(
         height: sectionHeight,
-        child: Center(
-          child: isPlaying ? LiveStreamView(streamUrl: whepUrl, toggleCameraCallback: toggleCamera) : LiveMonitoringSectionCard(onTapStream: togglePlay,),
-        ),
+        child: Center(child: content),
       ),
     );
   }

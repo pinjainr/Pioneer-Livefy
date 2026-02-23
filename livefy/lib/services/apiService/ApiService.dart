@@ -1,10 +1,83 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:livefy/models/recentEvent/RecentEvent.dart';
+import 'package:livefy/models/viewer_credentials/ViewerCredentials.dart';
+import 'package:livefy/models/viewer_config/ViewerConfig.dart';
 
 class ApiService {
   static const String baseUrl =
       'https://api.fota.connectx-pioneer.com/api/mobile/dashboard';
+
+  static const String viewerApiBase =
+      'https://l2y4ra3u6k.execute-api.ap-south-1.amazonaws.com';
+  static const String viewerCredentialsUrl = '$viewerApiBase/viewer-credentials';
+  static const String viewerConfigUrl = '$viewerApiBase/viewer-config';
+
+  /// POST viewer-credentials for KVS WebRTC. [camera] must be "front", "cabin", or "rear".
+  static Future<ViewerCredentials> fetchViewerCredentials({
+    required String deviceId,
+    required String camera,
+    String? tenantId,
+  }) async {
+    final response = await http.post(
+      Uri.parse(viewerCredentialsUrl),
+      headers: {
+        if (tenantId != null && tenantId.isNotEmpty) 'tenant-id': tenantId,
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({
+        'deviceId': deviceId,
+        'camera': camera,
+      }),
+    );
+
+    if (response.statusCode == 200) {
+      final map = jsonDecode(response.body) as Map<String, dynamic>;
+      print("map $map");
+      return ViewerCredentials.fromJson(map);
+    }
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      throw Exception('Not authorized to view this stream');
+    }
+    if (response.statusCode >= 500) {
+      throw Exception('Server error: ${response.statusCode}');
+    }
+    throw Exception(
+        'Failed to get viewer credentials: ${response.statusCode} - ${response.body}');
+  }
+
+  /// POST viewer-config for KVS WebRTC (channel ARN, WSS, ICE servers, credentials).
+  /// Backend must return { channelARN, wss, region, iceServers, credentials: { accessKeyId, secretAccessKey, sessionToken, expiration } }.
+  static Future<ViewerConfig> fetchViewerConfig({
+    required String deviceId,
+    required String camera,
+    String? tenantId,
+  }) async {
+    final response = await http.post(
+      Uri.parse(viewerConfigUrl),
+      headers: {
+        if (tenantId != null && tenantId.isNotEmpty) 'tenant-id': tenantId,
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({
+        'deviceId': deviceId,
+        'camera': camera,
+      }),
+    );
+
+    if (response.statusCode == 200) {
+      final map = jsonDecode(response.body) as Map<String, dynamic>;
+      return ViewerConfig.fromJsonWithNestedCredentials(map);
+    }
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      throw Exception('Not authorized to view this stream');
+    }
+    if (response.statusCode >= 500) {
+      throw Exception('Server error: ${response.statusCode}');
+    }
+    throw Exception(
+        'Failed to get viewer config: ${response.statusCode} - ${response.body}');
+  }
 
   static Future<List<dynamic>> getPosts() async {
     final response = await http.get(

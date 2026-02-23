@@ -131,7 +131,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Live Monitoring Section
-                      const LiveMonitoringSection(),
+                      LiveMonitoringSection(
+                        deviceId: 'connectxDevice000000000005005',
+                        tenantId: '35c79fed-3785-4d26-bbce-ce8b05972acb',
+                      ),
                     ],
                   ),
                 ),
