@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
+import 'package:livefy/l10n/app_localizations.dart';
 import '../streaming_screen.dart';
 import '../drawer/custom_drawer.dart';
 import 'liveMonitoring/live_monitoring_section.dart';
@@ -131,10 +131,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Live Monitoring Section
-                      LiveMonitoringSection(
-                        deviceId: 'connectxDevice000000000005005',
-                        tenantId: '35c79fed-3785-4d26-bbce-ce8b05972acb',
-                      ),
+                      const LiveMonitoringSection(deviceId: 'connectxDevice000000000005005',),
                     ],
                   ),
                 ),
@@ -239,6 +236,4 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
       );
   }
-
 }
-

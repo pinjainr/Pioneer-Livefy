@@ -6,11 +6,14 @@ import 'kvs_stream_viewer.dart';
 class LiveStreamView extends StatelessWidget {
   final ViewerConfig viewerConfig;
   final VoidCallback toggleCameraCallback;
+  /// Label shown in fullscreen title bar (e.g. "Front Camera").
+  final String cameraLabel;
 
   const LiveStreamView({
     super.key,
     required this.viewerConfig,
     required this.toggleCameraCallback,
+    this.cameraLabel = 'Camera',
   });
 
   @override
@@ -18,6 +21,7 @@ class LiveStreamView extends StatelessWidget {
     return KvsStreamViewer(
       config: viewerConfig,
       toggleCameraCallback: toggleCameraCallback,
+      cameraLabel: cameraLabel,
     );
   }
 }

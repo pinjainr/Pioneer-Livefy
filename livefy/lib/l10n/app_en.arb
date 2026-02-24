@@ -13,5 +13,6 @@
   "errInLoadingEvents": "Error loading events",
   "retry": "Retry",
   "startLiveMonitoring": "Tap to start live monitoring",
-  "errorInFullScreen": "Error opening fullscreen:"
+  "errorInFullScreen": "Error opening fullscreen:",
+  "connectionFailed": "Connection failed";
 }
